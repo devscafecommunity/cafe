@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dev's Café — Gerador de Banners</title>
+<style>
+  :root{
+    --magenta:#AB5287;
+    --magenta-dark:#6E2F55;
+    --coffee:#52200A;
+    --coffee-dark:#2F1206;
+    --navy:#0C0728;
+    --purple:#342647;
+    --blue:#2647B4;
+    --blue-light:#5897CD;
+    --cream:#EFE6E0;
+    --panel:#1b1424;
+    --panel-2:#241a30;
+    --text:#f2ece8;
+    --muted:#b7a9bb;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0;
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    background:radial-gradient(1200px 600px at 20% -10%, #2a1a34 0%, var(--navy) 55%);
+    color:var(--text);
+    min-height:100vh;
+  }
+  header{
+    padding:28px 32px 10px;
+  }
+  header h1{
+    margin:0 0 4px;
+    font-size:22px;
+    background:linear-gradient(90deg,var(--magenta),var(--blue-light));
+    -webkit-background-clip:text;
+    background-clip:text;
+    color:transparent;
+  }
+  header p{margin:0;color:var(--muted);font-size:14px}
+  .layout{
+    display:grid;
+    grid-template-columns:360px 1fr;
+    gap:24px;
+    padding:12px 32px 40px;
+    align-items:start;
+  }
+  @media (max-width:900px){ .layout{grid-template-columns:1fr} }
+  .panel{
+    background:var(--panel);
+    border:1px solid #3a2a45;
+    border-radius:14px;
+    padding:18px 18px 22px;
+  }
+  .field{margin-bottom:16px}
+  label{display:block;font-size:12px;font-weight:600;color:var(--muted);margin-bottom:6px;text-transform:uppercase;letter-spacing:.04em}
+  input[type=text], select, textarea{
+    width:100%;
+    padding:9px 10px;
+    border-radius:8px;
+    border:1px solid #4a3755;
+    background:var(--panel-2);
+    color:var(--text);
+    font-size:14px;
+  }
+  textarea{resize:vertical;min-height:50px;font-family:inherit}
+  .row{display:flex;gap:10px}
+  .row > div{flex:1}
+  .swatches{display:flex;gap:8px;flex-wrap:wrap}
+  .swatch{
+    width:34px;height:34px;border-radius:8px;cursor:pointer;
+    border:2px solid transparent;
+    display:flex;align-items:center;justify-content:center;
+    position:relative;
+  }
+  .swatch.active{border-color:#fff}
+  .swatch input{position:absolute;inset:0;opacity:0;cursor:pointer}
+  .checkrow{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+  .checkrow input{width:auto}
+  .checkrow label{margin:0;text-transform:none;font-size:13px;font-weight:500}
+  button.primary{
+    width:100%;
+    padding:12px;
+    border:none;
+    border-radius:10px;
+    background:linear-gradient(90deg,var(--magenta),var(--blue));
+    color:#fff;
+    font-weight:700;
+    font-size:14px;
+    cursor:pointer;
+    margin-top:6px;
+  }
+  button.primary:hover{filter:brightness(1.08)}
+  .preview-wrap{
+    display:flex;
+    flex-direction:column;
+    gap:14px;
+    align-items:flex-start;
+  }
+  canvas{
+    max-width:100%;
+    height:auto;
+    border-radius:12px;
+    box-shadow:0 10px 40px rgba(0,0,0,.45);
+    border:1px solid #3a2a45;
+    background:#000;
+  }
+  .hint{color:var(--muted);font-size:12.5px;line-height:1.5}
+  .pos-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+  .pos-grid button{
+    aspect-ratio:1;
+    background:var(--panel-2);
+    border:1px solid #4a3755;
+    border-radius:8px;
+    cursor:pointer;
+    color:var(--muted);
+  }
+  .pos-grid button.active{background:var(--magenta);color:#fff;border-color:var(--magenta)}
+  footer{padding:0 32px 32px;color:var(--muted);font-size:12.5px}
+  a{color:var(--blue-light)}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>☕ Dev's Café — Gerador de Banners</h1>
+  <p>Ferramenta offline (sem build, sem servidor) para criar banners consistentes com a identidade visual da comunidade. Abra este ficheiro no browser, preenche os campos e clica em "Descarregar PNG".</p>
+</header>
+
+<div class="layout">
+  <div class="panel">
+    <div class="field">
+      <label>Título do projeto</label>
+      <input type="text" id="title" value="Nome do Projeto" maxlength="40">
+    </div>
+    <div class="field">
+      <label>Subtítulo / tagline</label>
+      <input type="text" id="subtitle" value="Uma frase curta a descrever o projeto" maxlength="90">
+    </div>
+    <div class="field">
+      <label>Tamanho</label>
+      <select id="preset">
+        <option value="1280x640">GitHub Social Preview (1280x640)</option>
+        <option value="1200x300" selected>Banner de topo do README (1200x300)</option>
+        <option value="960x540">Banner Discord/Twitter (960x540)</option>
+        <option value="1600x400">Banner largo (1600x400)</option>
+      </select>
+    </div>
+    <div class="field">
+      <label>Tema de fundo</label>
+      <div class="swatches" id="themes">
+        <div class="swatch active" data-theme="cafe" style="background:linear-gradient(135deg,#6E2F55,#AB5287)">
+          <input type="radio" name="theme" checked>
+        </div>
+        <div class="swatch" data-theme="espaco" style="background:linear-gradient(135deg,#0C0728,#2647B4)">
+          <input type="radio" name="theme">
+        </div>
+        <div class="swatch" data-theme="coffee" style="background:linear-gradient(135deg,#2F1206,#52200A)">
+          <input type="radio" name="theme">
+        </div>
+        <div class="swatch" data-theme="sunset" style="background:linear-gradient(135deg,#52200A,#AB5287,#2647B4)">
+          <input type="radio" name="theme">
+        </div>
+      </div>
+    </div>
+    <div class="field">
+      <label>Imagem / mascote</label>
+      <select id="artwork">
+        <option value="none">Sem imagem</option>
+        <option value="logo" selected>Logo (copo de café)</option>
+        <option value="mascote">Mascote (Lucy, astronauta)</option>
+        <option value="lucy">Lucy (retrato)</option>
+      </select>
+    </div>
+    <div class="field">
+      <label>Posição da imagem</label>
+      <div class="pos-grid">
+        <button data-pos="tl">↖</button><button data-pos="tc">↑</button><button data-pos="tr" class="active">↗</button>
+        <button data-pos="ml">←</button><button data-pos="mc">•</button><button data-pos="mr">→</button>
+        <button data-pos="bl">↙</button><button data-pos="bc">↓</button><button data-pos="br">↘</button>
+      </div>
+    </div>
+    <div class="checkrow">
+      <input type="checkbox" id="grain" checked>
+      <label for="grain">Textura de ruído subtil</label>
+    </div>
+    <div class="checkrow">
+      <input type="checkbox" id="footerTag" checked>
+      <label for="footerTag">Mostrar "Dev's Café" no canto</label>
+    </div>
+    <button class="primary" id="download">⬇ Descarregar PNG</button>
+    <p class="hint">Se as imagens não aparecerem (ecrã preto/sem logo) ao abrir diretamente o ficheiro, corre <code>python3 -m http.server</code> nesta pasta e acede por <code>http://localhost:8000</code> — alguns browsers bloqueiam ficheiros locais via <code>file://</code>.</p>
+  </div>
+
+  <div class="preview-wrap">
+    <canvas id="canvas"></canvas>
+    <p class="hint" id="dims"></p>
+  </div>
+</div>
+
+<footer>
+  Parte do repositório <strong>devscafecommunity/cafe</strong>. Consulta também <a href="../../docs/readme-guidelines.md">docs/readme-guidelines.md</a> para as regras de READMEs da comunidade.
+</footer>
+
+<script>
+const canvas = document.getElementById('canvas');
+const ctx = canvas.getContext('2d');
+
+const THEMES = {
+  cafe:    { stops: ['#6E2F55', '#AB5287'], text: '#ffffff', accent: '#F2D1E6' },
+  espaco:  { stops: ['#0C0728', '#2647B4'], text: '#ffffff', accent: '#5897CD' },
+  coffee:  { stops: ['#2F1206', '#52200A'], text: '#EFE6E0', accent: '#C98B5B' },
+  sunset:  { stops: ['#52200A', '#AB5287', '#2647B4'], text: '#ffffff', accent: '#F2D1E6' },
+};
+
+const IMAGES = { logo: 'assets/logo.png', mascote: 'assets/mascote.png', lucy: 'assets/lucy.png' };
+const loaded = {};
+function loadImg(key){
+  return new Promise((resolve) => {
+    if (loaded[key]) return resolve(loaded[key]);
+    const img = new Image();
+    img.onload = () => { loaded[key] = img; resolve(img); };
+    img.onerror = () => resolve(null);
+    img.src = IMAGES[key];
+  });
+}
+
+let state = {
+  theme: 'cafe',
+  pos: 'tr',
+};
+
+function wrapText(ctx, text, maxWidth){
+  const words = text.split(' ');
+  const lines = [];
+  let line = '';
+  for (const w of words){
+    const test = line ? line + ' ' + w : w;
+    if (ctx.measureText(test).width > maxWidth && line){
+      lines.push(line);
+      line = w;
+    } else {
+      line = test;
+    }
+  }
+  if (line) lines.push(line);
+  return lines;
+}
+
+function addGrain(ctx, w, h){
+  const imgData = ctx.getImageData(0,0,w,h);
+  const d = imgData.data;
+  for (let i=0;i<d.length;i+=4){
+    const n = (Math.random()-0.5) * 14;
+    d[i]+=n; d[i+1]+=n; d[i+2]+=n;
+  }
+  ctx.putImageData(imgData,0,0);
+}
+
+async function render(){
+  const [w,h] = document.getElementById('preset').value.split('x').map(Number);
+  canvas.width = w; canvas.height = h;
+  document.getElementById('dims').textContent = w + ' × ' + h + ' px';
+
+  const theme = THEMES[state.theme];
+  const grad = ctx.createLinearGradient(0,0,w,h);
+  const n = theme.stops.length;
+  theme.stops.forEach((c,i) => grad.addColorStop(n===1?0:i/(n-1), c));
+  ctx.fillStyle = grad;
+  ctx.fillRect(0,0,w,h);
+
+  // subtle vignette
+  const vg = ctx.createRadialGradient(w*0.3,h*0.3,0,w*0.3,h*0.3, Math.max(w,h)*0.9);
+  vg.addColorStop(0,'rgba(255,255,255,0.10)');
+  vg.addColorStop(1,'rgba(0,0,0,0.25)');
+  ctx.fillStyle = vg;
+  ctx.fillRect(0,0,w,h);
+
+  // artwork
+  const artworkKey = document.getElementById('artwork').value;
+  if (artworkKey !== 'none'){
+    const img = await loadImg(artworkKey);
+    if (img){
+      const size = Math.min(h*0.78, w*0.42);
+      const ratio = img.width / img.height;
+      let dw = size*ratio, dh = size;
+      if (dw > w*0.46){ dw = w*0.46; dh = dw/ratio; }
+      const pad = Math.max(24, w*0.025);
+      let x,y;
+      const pos = state.pos;
+      if (pos.includes('l')) x = pad;
+      else if (pos.includes('r')) x = w - dw - pad;
+      else x = (w - dw)/2;
+      if (pos.includes('t')) y = pad;
+      else if (pos.includes('b')) y = h - dh - pad;
+      else y = (h - dh)/2;
+      ctx.save();
+      ctx.shadowColor = 'rgba(0,0,0,0.5)';
+      ctx.shadowBlur = 24;
+      ctx.drawImage(img, x, y, dw, dh);
+      ctx.restore();
+    }
+  }
+
+  // text block (left-aligned, avoids artwork side when it's on the right)
+  const title = document.getElementById('title').value || 'Nome do Projeto';
+  const subtitle = document.getElementById('subtitle').value || '';
+  const textMaxWidth = state.pos.includes('r') && artworkKey!=='none' ? w*0.52 : w*0.82;
+  const padX = Math.max(32, w*0.04);
+
+  ctx.textBaseline = 'alphabetic';
+  ctx.fillStyle = theme.text;
+  let titleSize = Math.max(28, Math.round(h*0.14));
+  ctx.font = `800 ${titleSize}px -apple-system, Segoe UI, Roboto, Arial, sans-serif`;
+  let titleLines = wrapText(ctx, title, textMaxWidth);
+  while (titleLines.length > 2 && titleSize > 20){
+    titleSize -= 2;
+    ctx.font = `800 ${titleSize}px -apple-system, Segoe UI, Roboto, Arial, sans-serif`;
+    titleLines = wrapText(ctx, title, textMaxWidth);
+  }
+
+  const subSize = Math.max(14, Math.round(h*0.05));
+  ctx.font = `500 ${subSize}px -apple-system, Segoe UI, Roboto, Arial, sans-serif`;
+  const subLines = subtitle ? wrapText(ctx, subtitle, textMaxWidth) : [];
+
+  const lineGap = titleSize*1.18;
+  const totalTextH = titleLines.length*lineGap + (subLines.length? 14 + subLines.length*(subSize*1.3) : 0);
+  let startY = (h - totalTextH)/2 + titleSize*0.8;
+
+  ctx.font = `800 ${titleSize}px -apple-system, Segoe UI, Roboto, Arial, sans-serif`;
+  ctx.fillStyle = theme.text;
+  titleLines.forEach((line,i) => {
+    ctx.fillText(line, padX, startY + i*lineGap);
+  });
+
+  if (subLines.length){
+    ctx.font = `500 ${subSize}px -apple-system, Segoe UI, Roboto, Arial, sans-serif`;
+    ctx.fillStyle = theme.accent;
+    const subStartY = startY + (titleLines.length-1)*lineGap + lineGap*0.55 + subSize;
+    subLines.forEach((line,i) => {
+      ctx.fillText(line, padX, subStartY + i*(subSize*1.3));
+    });
+  }
+
+  if (document.getElementById('footerTag').checked){
+    ctx.font = `700 ${Math.max(12, Math.round(h*0.032))}px -apple-system, Segoe UI, Roboto, Arial, sans-serif`;
+    ctx.fillStyle = 'rgba(255,255,255,0.75)';
+    const tag = "Dev's Café";
+    const m = ctx.measureText(tag);
+    ctx.fillText(tag, w - m.width - padX*0.6, h - Math.max(16,h*0.05));
+  }
+
+  if (document.getElementById('grain').checked){
+    addGrain(ctx, w, h);
+  }
+}
+
+document.querySelectorAll('.swatch').forEach(el => {
+  el.addEventListener('click', () => {
+    document.querySelectorAll('.swatch').forEach(s => s.classList.remove('active'));
+    el.classList.add('active');
+    el.querySelector('input').checked = true;
+    state.theme = el.dataset.theme;
+    render();
+  });
+});
+
+document.querySelectorAll('.pos-grid button').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.pos-grid button').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    state.pos = btn.dataset.pos;
+    render();
+  });
+});
+
+['title','subtitle','preset','artwork','grain','footerTag'].forEach(id => {
+  document.getElementById(id).addEventListener('input', render);
+  document.getElementById(id).addEventListener('change', render);
+});
+
+document.getElementById('download').addEventListener('click', () => {
+  const link = document.createElement('a');
+  const name = (document.getElementById('title').value || 'banner').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/(^-|-$)/g,'');
+  link.download = `${name || 'devscafe-banner'}.png`;
+  link.href = canvas.toDataURL('image/png');
+  link.click();
+});
+
+render();
+</script>
+</body>
+</html>
